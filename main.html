@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Map Puzzle Game</title>
+    <link rel="stylesheet" href="leaflet-1.7.1/leaflet.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="leaflet-1.7.1/leaflet-src.js"></script>
+    <script src="leaflet-1.7.1/leaflet-providers.js"></script>
+    <script src="leaflet-1.7.1/leaflet-image.js"></script>
+</head>
+<body>
+<h1>Map Puzzle Game</h1>
+
+<div id="map"></div>
+
+<button id="getLocation">Moja lokalizacja</button>
+<button id="requestNotifications">Włącz powiadomienia</button>
+<button id="saveButton">Pobierz mapę i utwórz układankę</button>
+
+<canvas id="rasterMap" width="800" height="400"></canvas>
+
+<div class="game-area">
+    <div class="pieces-area" id="piecesArea">
+        <h3>Kawałki układanki</h3>
+    </div>
+
+    <div class="puzzle-area">
+        <h3>Plansza układanki</h3>
+        <div class="puzzle-container" id="puzzleContainer"></div>
+    </div>
+</div>
+
+<!-- 🔹 Nowy pasek statusu -->
+<div id="statusBar">Zaczynamy</div>
+
+<script src="script.js"></script>
+</body>
+</html>
