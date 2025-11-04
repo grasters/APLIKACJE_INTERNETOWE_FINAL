@@ -1,210 +1,152 @@
-// ==================== GLOBALNE ZMIENNE ====================
-let map = L.map('map').setView([53.430127, 14.564802], 18);
-L.tileLayer.provider('Esri.WorldImagery').addTo(map);
+const API_KEY = '61c9bef340c8b5298213e79ed1925dcd';
 
-let marker = L.marker([53.430127, 14.564802]).addTo(map);
-marker.bindPopup("<strong>Hello!</strong><br>This is a popup.");
+const CURRENT_URL = 'https://api.openweathermap.org/data/2.5/weather';
+const FORECAST_URL = 'https://api.openweathermap.org/data/2.5/forecast';
 
-let puzzlePieces = [];
-let correctPositions = 0;
-let failedAttempts = 0;
-const TOTAL_PIECES = 16;
+const cityInput = document.getElementById('cityInput');
+const btn = document.getElementById('getWeatherBtn');
+const curPlaceholder = document.getElementById('currentPlaceholder');
+const curContent = document.getElementById('currentContent');
+const fPlaceholder = document.getElementById('forecastPlaceholder');
+const fList = document.getElementById('forecastList');
+const msg = document.getElementById('msg');
 
-// ==================== POWIADOMIENIA ====================
-document.getElementById("requestNotifications").addEventListener("click", () => {
-    if ("Notification" in window) {
-        Notification.requestPermission().then(permission => {
-            if (permission === "granted") {
-                alert("Powiadomienia włączone!");
+function buildUrl(base, city) {
+    const p = new URLSearchParams({ q: city, appid: API_KEY, units: 'metric', lang: 'pl' });
+    return `${base}?${p}`;
+}
+
+function showMsg(text) { msg.textContent = text || ''; }
+
+// =======================
+// XMLHttpRequest - Current
+// =======================
+function getCurrentXHR(city) {
+    return new Promise((resolve, reject) => {
+        const url = buildUrl(CURRENT_URL, city);
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.timeout = 10000;
+
+        console.log('=== [XHR] Wysyłanie żądania bieżącej pogody ==='); // log do sprawozdania
+        console.log('URL (Current):', url);
+
+        xhr.onload = () => {
+            console.log('--- [XHR] Odpowiedź odebrana ---');
+            console.log('Status XHR:', xhr.status);
+            console.log('Treść odpowiedzi (XHR):', xhr.responseText);
+
+            if (xhr.status === 200) {
+                try {
+                    resolve(JSON.parse(xhr.responseText));
+                } catch (e) {
+                    reject(new Error('Błąd parsowania Current'));
+                }
             } else {
-                alert("Powiadomienia zostały odrzucone.");
+                reject(new Error(`Current HTTP ${xhr.status}`));
             }
-        });
-    }
-});
+        };
 
-// ==================== GEOLOKALIZACJA ====================
-document.getElementById("getLocation").addEventListener("click", () => {
-    if (!navigator.geolocation) {
-        alert("Twoja przeglądarka nie wspiera geolokalizacji.");
-        return;
-    }
-
-    // 🔹 Najpierw pytanie o zgodę
-    navigator.permissions.query({ name: "geolocation" }).then(result => {
-        if (result.state === "denied") {
-            alert("Musisz zezwolić na dostęp do lokalizacji.");
-            return;
-        }
-
-        navigator.geolocation.getCurrentPosition(pos => {
-            let lat = pos.coords.latitude;
-            let lon = pos.coords.longitude;
-
-            document.getElementById("positionInfo")?.remove();
-            const info = document.createElement("div");
-            info.id = "positionInfo";
-            info.innerHTML = `
-                <strong>Szerokość:</strong> ${lat.toFixed(5)}<br>
-                <strong>Długość:</strong> ${lon.toFixed(5)}
-            `;
-            document.body.insertBefore(info, document.getElementById("map").nextSibling);
-
-            map.setView([lat, lon], 18);
-            marker.setLatLng([lat, lon]);
-        }, err => {
-            console.error(err);
-            alert("Nie udało się pobrać lokalizacji.");
-        });
+        xhr.onerror = () => reject(new Error('Błąd sieci XHR'));
+        xhr.ontimeout = () => reject(new Error('Timeout XHR'));
+        xhr.send(null);
     });
+}
+
+// =======================
+// Fetch API - Forecast
+// =======================
+async function getForecastFetch(city) {
+    const url = buildUrl(FORECAST_URL, city);
+
+    console.log('=== [FETCH] Wysyłanie żądania prognozy 5-dniowej ==='); // log do sprawozdania
+    console.log('URL (Forecast):', url);
+
+    const response = await fetch(url);
+
+    console.log('--- [FETCH] Odpowiedź odebrana ---');
+    console.log('Status Fetch:', response.status);
+    console.log('Obiekt odpowiedzi (Fetch):', response);
+
+    if (!response.ok) {
+        const text = await response.text().catch(() => '');
+        console.warn('Fetch not ok', response.status, text);
+        throw new Error(`Forecast HTTP ${response.status}`);
+    }
+
+    return response.json();
+}
+
+// =======================
+// Render bieżącej pogody
+// =======================
+function renderCurrent(d) {
+    if (!d) { curPlaceholder.textContent = 'Brak danych'; curContent.innerHTML = ''; return; }
+    curPlaceholder.textContent = '';
+    const name = d.name || '';
+    const temp = d.main?.temp != null ? `${d.main.temp} °C` : '—';
+    const desc = d.weather?.[0]?.description || '—';
+    const hum = d.main?.humidity != null ? `${d.main.humidity}%` : '—';
+    const wind = d.wind?.speed != null ? `${d.wind.speed} m/s` : '—';
+
+    curContent.innerHTML = `
+    <div><strong>Miasto:</strong> ${name}</div>
+    <div><strong>Temperatura:</strong> ${temp}</div>
+    <div><strong>Opis:</strong> ${desc}</div>
+    <div><strong>Wilgotność:</strong> ${hum}</div>
+    <div><strong>Wiatr:</strong> ${wind}</div>
+  `;
+}
+
+// =======================
+// Render prognozy (lista 3h)
+// =======================
+function renderForecast(d) {
+    fList.innerHTML = '';
+    if (!d?.list?.length) { fPlaceholder.textContent = 'Brak danych'; return; }
+    fPlaceholder.textContent = '';
+    for (const item of d.list) {
+        const dt = item.dt_txt || '';
+        const temp = item.main?.temp != null ? `${item.main.temp} °C` : '—';
+        const desc = item.weather?.[0]?.description || '—';
+
+        const li = document.createElement('li');
+        li.className = 'forecast-item';
+        li.innerHTML = `<div><strong>${dt}</strong></div><div>${desc}</div><div>Temp: ${temp}</div>`;
+        fList.appendChild(li);
+    }
+}
+
+// =======================
+// Główna akcja (po kliknięciu)
+// =======================
+btn.addEventListener('click', async () => {
+    const city = cityInput.value.trim();
+    if (!city) { showMsg('Wpisz nazwę miasta'); return; }
+    showMsg('');
+    btn.disabled = true;
+    curPlaceholder.textContent = 'Ładowanie...';
+    fPlaceholder.textContent = 'Ładowanie...';
+    curContent.innerHTML = '';
+    fList.innerHTML = '';
+
+    console.log('======================================');
+    console.log('Rozpoczynam pobieranie danych dla miasta:', city);
+    console.log('======================================');
+
+    // równolegle pobieramy oba źródła
+    const [curRes, forRes] = await Promise.allSettled([
+        getCurrentXHR(city),
+        getForecastFetch(city)
+    ]);
+
+    if (curRes.status === 'fulfilled') renderCurrent(curRes.value);
+    else { console.error(curRes.reason); curPlaceholder.textContent = 'Błąd pobierania bieżącej pogody'; }
+
+    if (forRes.status === 'fulfilled') renderForecast(forRes.value);
+    else { console.error(forRes.reason); fPlaceholder.textContent = 'Błąd pobierania prognozy'; }
+
+    btn.disabled = false;
+
+    console.log('=== [INFO] Pobieranie zakończone ===');
 });
-
-// ==================== TWORZENIE PUZZLI ====================
-document.getElementById("saveButton").addEventListener("click", () => {
-    leafletImage(map, (err, canvas) => {
-        if (err) {
-            console.error(err);
-            return;
-        }
-
-        let rasterMap = document.getElementById("rasterMap");
-        rasterMap.width = 800;
-        rasterMap.height = 400;
-        rasterMap.style.display = "block";
-
-        let ctx = rasterMap.getContext("2d");
-        ctx.clearRect(0, 0, rasterMap.width, rasterMap.height);
-        ctx.drawImage(canvas, 0, 0, 800, 400);
-
-        createPuzzle(rasterMap);
-    });
-});
-
-function createPuzzle(canvas) {
-    const piecesArea = document.getElementById("piecesArea");
-    const puzzleContainer = document.getElementById("puzzleContainer");
-
-    piecesArea.innerHTML = "<h3>Kawałki układanki</h3>";
-    puzzleContainer.innerHTML = "";
-    puzzlePieces = [];
-    correctPositions = 0;
-    failedAttempts = 0;
-    updateStatus();
-
-    const pieceWidth = 200;
-    const pieceHeight = 100;
-
-    // Tworzenie slotów
-    for (let i = 0; i < TOTAL_PIECES; i++) {
-        const slot = document.createElement("div");
-        slot.className = "puzzle-slot";
-        slot.dataset.index = i;
-        slot.addEventListener("dragover", handleDragOver);
-        slot.addEventListener("dragleave", handleDragLeave);
-        slot.addEventListener("drop", handleDrop);
-        puzzleContainer.appendChild(slot);
-    }
-
-    // Tworzenie kawałków
-    for (let i = 0; i < TOTAL_PIECES; i++) {
-        const pieceCanvas = document.createElement("canvas");
-        pieceCanvas.width = pieceWidth;
-        pieceCanvas.height = pieceHeight;
-        pieceCanvas.className = "puzzle-piece";
-        pieceCanvas.draggable = true;
-        pieceCanvas.dataset.index = i;
-        pieceCanvas.id = `piece-${i}`;
-
-        const ctx = pieceCanvas.getContext("2d");
-        const row = Math.floor(i / 4);
-        const col = i % 4;
-
-        ctx.drawImage(
-            canvas,
-            col * pieceWidth, row * pieceHeight, pieceWidth, pieceHeight,
-            0, 0, pieceWidth, pieceHeight
-        );
-
-        pieceCanvas.addEventListener("dragstart", handleDragStart);
-        puzzlePieces.push(pieceCanvas);
-    }
-
-    shufflePieces();
-}
-
-// ==================== MIESZANIE ====================
-function shufflePieces() {
-    const piecesArea = document.getElementById("piecesArea");
-    const shuffled = [...puzzlePieces];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    shuffled.forEach(p => piecesArea.appendChild(p));
-}
-
-// ==================== DRAG & DROP ====================
-function handleDragStart(e) {
-    e.dataTransfer.setData("text/plain", e.target.id);
-    e.target.style.opacity = "0.4";
-}
-
-function handleDragOver(e) {
-    e.preventDefault();
-    e.currentTarget.classList.add("highlight");
-}
-
-function handleDragLeave(e) {
-    e.currentTarget.classList.remove("highlight");
-}
-
-function handleDrop(e) {
-    e.preventDefault();
-    e.currentTarget.classList.remove("highlight");
-
-    const id = e.dataTransfer.getData("text/plain");
-    const piece = document.getElementById(id);
-
-    const targetIndex = parseInt(e.currentTarget.dataset.index);
-    const pieceIndex = parseInt(piece.dataset.index);
-
-    piece.style.opacity = "1";
-
-    if (targetIndex === pieceIndex) {
-        e.currentTarget.innerHTML = "";
-        e.currentTarget.appendChild(piece);
-        correctPositions++;
-        updateStatus();
-        checkPuzzleComplete();
-    } else {
-        failedAttempts++;
-        updateStatus();
-        piece.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 200 });
-    }
-}
-
-// ==================== STATUS ====================
-function updateStatus() {
-    const statusBar = document.getElementById("statusBar");
-    if (correctPositions === TOTAL_PIECES) {
-        statusBar.textContent = "🎉 Gratulacje, udało ci się!";
-    } else {
-        const remaining = TOTAL_PIECES - correctPositions;
-        statusBar.textContent = `Ułożone elementy: ${correctPositions}/${TOTAL_PIECES} | Pozostało: ${remaining} | Pomyłki: ${failedAttempts}`;
-    }
-}
-
-// ==================== SPRAWDZENIE UKOŃCZENIA ====================
-function checkPuzzleComplete() {
-    if (correctPositions === TOTAL_PIECES) {
-        if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("Puzzle Game", {
-                body: "Gratulacje! Ułożyłeś całą układankę!",
-                icon: "/favicon.ico"
-            });
-        } else {
-            alert("Gratulacje! Ułożyłeś całą układankę!\n(Włącz powiadomienia, aby otrzymywać komunikaty w przyszłości)");
-        }
-        updateStatus();
-    }
-}

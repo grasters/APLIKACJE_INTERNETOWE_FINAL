@@ -1,38 +1,34 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <title>Map Puzzle Game</title>
-    <link rel="stylesheet" href="leaflet-1.7.1/leaflet.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prosta pogoda</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="leaflet-1.7.1/leaflet-src.js"></script>
-    <script src="leaflet-1.7.1/leaflet-providers.js"></script>
-    <script src="leaflet-1.7.1/leaflet-image.js"></script>
 </head>
 <body>
-<h1>Map Puzzle Game</h1>
+<main class="card">
+    <h1>Prognoza pogody</h1>
 
-<div id="map"></div>
-
-<button id="getLocation">Moja lokalizacja</button>
-<button id="requestNotifications">Włącz powiadomienia</button>
-<button id="saveButton">Pobierz mapę i utwórz układankę</button>
-
-<canvas id="rasterMap" width="800" height="400"></canvas>
-
-<div class="game-area">
-    <div class="pieces-area" id="piecesArea">
-        <h3>Kawałki układanki</h3>
+    <div class="controls">
+        <input id="cityInput" type="text" placeholder="Wpisz miasto" />
+        <button id="getWeatherBtn">Pogoda</button>
     </div>
 
-    <div class="puzzle-area">
-        <h3>Plansza układanki</h3>
-        <div class="puzzle-container" id="puzzleContainer"></div>
-    </div>
-</div>
+    <section id="current" class="box">
+        <h2>Bieżąca</h2>
+        <div id="currentPlaceholder" class="muted">Brak danych</div>
+        <div id="currentContent" class="content"></div>
+    </section>
 
-<!-- 🔹 Nowy pasek statusu -->
-<div id="statusBar">Zaczynamy</div>
+    <section id="forecast" class="box">
+        <h2>Prognoza (co 3h)</h2>
+        <div id="forecastPlaceholder" class="muted">Brak danych</div>
+        <ul id="forecastList" class="forecast-list"></ul>
+    </section>
+
+    <div id="msg" class="msg"></div>
+</main>
 
 <script src="script.js"></script>
 </body>
