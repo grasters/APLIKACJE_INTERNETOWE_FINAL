@@ -1,0 +1,148 @@
+body {
+    font-family: Verdana, sans-serif;
+    background-color: #fffbe6;
+    color: #222;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    background-color: #ff6666;
+    padding: 15px;
+    text-align: left;
+    border-bottom: 4px solid #cc0000;
+}
+
+h1 {
+    font-size: 2rem;
+    margin-left: 20px;
+    color: #800000;
+}
+
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 15px;
+}
+
+.section {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 15px;
+    border: 3px solid #cc4444;
+    border-radius: 8px;
+    background-color: #fff0f0;
+}
+
+.subsection {
+    flex: 1 1 200px;
+    padding: 12px;
+    border: 2px dashed #6666cc;
+    border-radius: 6px;
+    background-color: #f0f8ff;
+}
+
+h2 {
+    font-size: 1.8rem;
+    color: #990000;
+    margin: 8px 0;
+}
+
+h3 {
+    font-size: 1.3rem;
+    color: #660000;
+    margin: 6px 0;
+}
+
+ul, ol, dl {
+    background-color: #fffaf0;
+    padding: 10px 15px;
+    border: 2px solid #cc0000;
+    border-radius: 5px;
+    margin: 10px 0;
+}
+
+ul li {
+    margin: 6px 0;
+    padding-left: 24px;
+    list-style-type: disc;
+    list-style-position: inside;
+}
+
+ol {
+    counter-reset: item;
+}
+
+ol li {
+    margin: 6px 0;
+    padding-left: 30px;
+    position: relative;
+    list-style: none;
+}
+
+ol li::before {
+    counter-increment: item;
+    content: counter(item) ".";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 24px;
+    text-align: right;
+    font-weight: bold;
+    color: #cc0000;
+}
+
+dl dt {
+    font-weight: 700;
+    color: #660000;
+    margin-top: 8px;
+}
+
+dl dd {
+    margin-left: 24px;
+    margin-bottom: 8px;
+    color: #222;
+}
+
+footer {
+    background-color: #ff9999;
+    padding: 15px;
+    text-align: center;
+    border-top: 4px solid #cc0000;
+    margin-top: auto;
+}
+
+@media (max-width: 880px) {
+    .section {
+        flex-direction: column;
+    }
+    h1 { font-size: 1.8rem; }
+    h2 { font-size: 1.5rem; }
+    h3 { font-size: 1.2rem; }
+    ul li { padding-left: 20px; }
+    ol li { padding-left: 28px; }
+}
+
+@media (max-width: 600px) {
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.3rem; }
+    h3 { font-size: 1.1rem; }
+}
+
+@media (max-width: 480px) {
+    header, footer {
+        padding: 10px;
+    }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.2rem; }
+    h3 { font-size: 1rem; }
+    ul li { padding-left: 16px; }
+    ol li { padding-left: 24px; }
+}
